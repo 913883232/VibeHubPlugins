@@ -1,0 +1,37 @@
+{
+  "format": "vibehub-plugin-v1",
+  "manifest": {
+    "apiVersion": 2,
+    "id": "vibehub.custom-panel",
+    "name": "随手记面板示例",
+    "version": "1.4.0",
+    "description": "随手记、共享状态与宿主授权示例；可验收临时授权、记住授权和撤销。",
+    "entry": "backend.mjs",
+    "permissions": [],
+    "panels": [
+      {
+        "id": "notes",
+        "title": "随手记",
+        "entry": "index.html",
+        "width": 560,
+        "height": 700,
+        "networkOrigins": []
+      }
+    ],
+    "hostCapabilities": [
+      "clipboard-write"
+    ]
+  },
+  "files": {
+    "index.html": "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>随手记</title><link rel=\"stylesheet\" href=\"panel.css\"></head><body><main><div class=\"eyebrow\">VIBEHUB · 自定义面板示例</div><h1>随手记</h1><p>这个界面和文本转换功能全部由插件实现。VibeHub 只提供窗口、通信和保存能力。</p><p id=\"scope\"></p><label for=\"note\">记录内容</label><textarea id=\"note\" placeholder=\"写下一些内容，保存后关闭或重载仍可恢复。\"></textarea><div class=\"actions\"><button id=\"refresh\" class=\"secondary\" title=\"重新读取已保存内容，会替换当前草稿\">读取最新</button><button id=\"save\">保存内容</button><button id=\"transform\" class=\"secondary\">后台转为大写</button></div><p id=\"status\" role=\"status\">正在读取保存的内容…</p><p id=\"placement\" aria-live=\"polite\"></p><section class=\"host-demo\" aria-labelledby=\"host-title\"><h2 id=\"host-title\">宿主授权演示</h2><p>先申请复制权限。原生弹窗默认仅本次运行；勾选“记住此项授权”可在重启后保留。此示例只写入剪贴板，不读取它。</p><div class=\"actions\"><button id=\"authorize\" class=\"secondary\">申请复制权限</button><button id=\"copy-note\">复制笔记</button><button id=\"permission-status\" class=\"secondary\">查看授权状态</button></div><p id=\"host-status\" role=\"status\">尚未查询授权</p><p>撤销入口：插件 → 宿主权限与凭据。整插件重载或升级会清除授权；刷新面板页面不会。</p></section><footer>面板菜单支持外部吸附、内部停靠、重载和置顶。热重载前请保存内容。</footer></main><script type=\"module\" src=\"panel.js\"></script></body></html>",
+    "panel.css": ":root{font-family:system-ui,\"Microsoft YaHei\",sans-serif;color:#243434;background:#f3f6f3;color-scheme:light}*{box-sizing:border-box}body{margin:0}main{padding:28px;max-width:900px;margin:auto}.eyebrow{font-size:11px;letter-spacing:1.5px;color:#47756b}h1{font-size:26px;margin:14px 0}p,footer{font-size:13px;line-height:1.7;color:#65736e}label{display:block;font-size:13px;font-weight:600;margin:24px 0 8px}textarea{display:block;width:100%;min-height:220px;height:40vh;resize:vertical;border:1px solid #c9d6cf;background:#fff;border-radius:10px;padding:14px;font:inherit;line-height:1.6;color:inherit}textarea:focus{outline:2px solid #7cae9c;outline-offset:2px}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}button{font:inherit;font-size:13px;padding:10px 16px;border:0;border-radius:8px;background:#276657;color:white;cursor:pointer}button.secondary{background:#e0e9e3;color:#34594e}button:disabled{opacity:.55;cursor:wait}#status{min-height:24px}footer{border-top:1px solid #dbe4de;padding-top:16px;margin-top:24px;font-size:12px}\n.host-demo{border:1px solid #c9d6cf;border-radius:10px;padding:14px;margin-top:16px}.host-demo h2{font-size:16px;margin:0}.host-demo .actions{gap:6px}",
+    "panel.js": "const sdk=window.vibeHubPanel;\nconst note=document.querySelector('#note'),status=document.querySelector('#status');\nconst save=document.querySelector('#save'),transform=document.querySelector('#transform'),refresh=document.querySelector('#refresh');\nlet revision=0;\nasync function action(work){\n  save.disabled=transform.disabled=refresh.disabled=true;\n  try{await work()}catch(error){status.textContent=error.message+'；草稿已保留，可复制后点击“读取最新”再合并。'}\n  finally{save.disabled=transform.disabled=refresh.disabled=false}\n}\nasync function readLatest(){\n  const state=await sdk.getState();revision=state.revision;\n  note.value=typeof state.value?.text==='string'?state.value.text:'';\n  status.textContent='已就绪 · 状态版本 '+revision;\n}\nawait action(readLatest);\nconst context=await sdk.getContext();\ndocument.querySelector('#scope').textContent=({instance:'此实例使用独立数据',project:'此面板绑定项目共享数据',session:'此面板绑定会话共享数据',global:'此面板使用全局共享数据'})[context.dataScope]||'未知数据范围';\nrefresh.onclick=()=>action(readLatest);\nsave.onclick=()=>action(async()=>{\n  const state=await sdk.setState({text:note.value},revision);\n  revision=state.revision;status.textContent='已保存 · 状态版本 '+revision;\n});\ntransform.onclick=()=>action(async()=>{\n  const result=await sdk.request('uppercase',{text:note.value});\n  note.value=result.text;status.textContent='转换完成，点击保存可保留结果';\n});\n// Keep drafts and their original revision. Never silently overwrite on shared updates.\nconst off=sdk.onEvent?.(event=>{\n  if(event.type==='state-changed'&&event.revision>revision)\n    status.textContent='已保存数据有更新；草稿已保留，点击“读取最新”会替换当前草稿。';\n  if(event.type==='placement')\n    document.querySelector('#placement').textContent=({attached:'外部吸附',docked:'内部停靠',floating:'独立窗口'})[event.mode]+(event.constrained?' · 暂时避让屏幕边缘':'');\n});\nwindow.addEventListener('pagehide',()=>off?.(),{once:true});\n\nconst hostStatus=document.querySelector('#host-status');\nconst authorize=document.querySelector('#authorize'),copyNote=document.querySelector('#copy-note'),permissionStatus=document.querySelector('#permission-status');\nasync function showPermission(){\n  if(!sdk?.host?.capabilities?.get){authorize.disabled=copyNote.disabled=true;hostStatus.textContent='当前宿主不支持授权示例，请使用新版 VibeHub 桌面端。笔记功能仍可使用。';return}\n  const report=await sdk.host.capabilities.get();\n  const permission=report.permissions.find(p=>p.id==='clipboard-write');\n  const available=permission?.availability==='available' && permission.declared;\n  authorize.disabled=copyNote.disabled=!available;\n  hostStatus.textContent=!available?'此能力需要支持剪贴板接口的桌面宿主。':permission.granted?(permission.remembered?'已授权 · 已记住（重启仍有效）':'已授权 · 仅本次运行'):'未授权 · 点击“申请复制权限”后选择';\n}\nasync function hostAction(work){try{await work()}catch(error){hostStatus.textContent=error.message||'宿主操作失败，请重新聚焦面板后操作。'}}\nauthorize.onclick=()=>hostAction(async()=>{await sdk.host.permissions.request('clipboard-write');await showPermission()});\ncopyNote.onclick=()=>hostAction(async()=>{await sdk.host.clipboard.writeText(note.value);hostStatus.textContent='笔记已复制到剪贴板';});\npermissionStatus.onclick=()=>hostAction(showPermission);\nawait hostAction(showPermission);\n",
+    "backend.mjs": "export async function panelRequest(method,value,context){if(method!=='uppercase')throw new Error('Unknown method');return {text:String(value?.text??'').toUpperCase()}}\n"
+  },
+  "hashes": {
+    "index.html": "30b9ffd79a7b26c1e93b8eb47126ce78864c50125341a29021d112ad3ffa5745",
+    "panel.css": "79f62b98fb2b4aa0042ae9f3104ed5a286e9b96666f362098f1006ab6a9506c6",
+    "panel.js": "bac35206d3b73927b9a4010b313f5b5b2698284b3d41e95a319136e50284975b",
+    "backend.mjs": "f6200668cf9a725b3e7b0b023a3348234f035154d236239d630d05b62bd0e761"
+  }
+}

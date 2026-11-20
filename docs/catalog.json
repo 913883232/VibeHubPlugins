@@ -1,0 +1,13 @@
+{
+  "format": "vibehub-plugin-catalog-v1",
+  "plugins": [
+    {
+      "id": "vibehub.custom-panel",
+      "name": "随手记面板示例",
+      "version": "1.4.0",
+      "url": "https://913883232.github.io/VibeHubPlugins/vibehub.custom-panel-1.4.0.vibehub-plugin.json",
+      "sha256": "2cb5988fd8e0af6e212ae72f0c426064c6538675a36134a55d4522c6f69f4dbb",
+      "notes": "随手记、共享状态与宿主授权示例；可验收临时授权、记住授权和撤销。"
+    }
+  ]
+}
