@@ -9,5 +9,13 @@
       "sha256": "2cb5988fd8e0af6e212ae72f0c426064c6538675a36134a55d4522c6f69f4dbb",
       "notes": "随手记、共享状态与宿主授权示例；可验收临时授权、记住授权和撤销。"
     }
+  ],
+  "resources": [
+    {
+      "pluginId": "vibehub.desktop-avatar",
+      "version": "1.0.0",
+      "url": "https://913883232.github.io/VibeHubPlugins/resources/vibehub.desktop-avatar/1.0.0/pack.json",
+      "sha256": "029e8a8d3f4130bda705682b95104d54c9d229dd1eef9a9be82242c627178208"
+    }
   ]
 }
